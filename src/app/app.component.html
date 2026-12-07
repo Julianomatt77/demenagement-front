@@ -17,10 +17,12 @@
 
   <section
     id="content"
-    class="p-2.5 pt-10 sm:pt-0 {{contentClass}}"
+    class="flex min-h-dvh flex-col p-2.5 pt-10 sm:pt-0 {{contentClass}}"
     [class.blur-2xl]="isMobile && isMenuOpen"
   >
     <router-outlet />
+
+    <app-footer />
   </section>
 
   <button

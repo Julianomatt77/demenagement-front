@@ -4,11 +4,12 @@ import {ThemeService} from './services/theme.service';
 import {Meta} from '@angular/platform-browser';
 import {SidebarComponent} from './components/ui/sidebar/sidebar.component';
 import { trigger, state, style, animate, transition } from '@angular/animations';
+import {FooterComponent} from './components/ui/footer/footer.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent],
+  imports: [RouterOutlet, SidebarComponent, FooterComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
   animations: [
