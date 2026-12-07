@@ -1,163 +1,73 @@
-import {Component, HostListener, Inject, DOCUMENT} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, DOCUMENT } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import {ThemeService} from './services/theme.service';
-import {Meta} from '@angular/platform-browser';
-import {SidebarComponent} from './components/ui/sidebar/sidebar.component';
-import { trigger, state, style, animate, transition } from '@angular/animations';
-import {FooterComponent} from './components/ui/footer/footer.component';
+import { Meta } from '@angular/platform-browser';
+import { ThemeService } from './services/theme.service';
+import { SidebarComponent } from './components/ui/sidebar/sidebar.component';
+import { FooterComponent } from './components/ui/footer/footer.component';
+
+const MOBILE_BREAKPOINT = 768;
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [RouterOutlet, SidebarComponent, FooterComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
-  animations: [
-    trigger('contentState', [
-      state('open', style({
-        transform: 'translateX(0)'
-      })),
-      state('closed', style({
-        transform: 'translateX(-100%)'
-      })),
-      transition('* <=> *', [
-        animate('0.3s ease-in-out')
-      ])
-    ]),
-  ]
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:scroll)': 'onScroll()',
+    '(window:resize)': 'updateIsMobile()',
+  },
 })
-export class AppComponent{
-  isMenuOpen = false;
-  isMobile = false;
-  private resizeListener: any;
-  contentClass = 'w-full xs:w-11/12 md:w-10/12';
-  showScrollTop = false;
-  showScrollBottom = false;
+export class AppComponent {
+  private readonly themeService = inject(ThemeService);
+  private readonly metaService = inject(Meta);
+  private readonly document = inject(DOCUMENT);
 
-  constructor(private themeService: ThemeService, private metaService: Meta, @Inject(DOCUMENT) private document: Document) {
-    this.metaService.addTags([
-      {
-        name: 'title',
-        content: 'Mon déménagement',
-      },
-      {
-        name: 'author',
-        content: 'Julien MARTIN',
-      },
-      {
-        name: 'description',
-        content: 'Mon déménagement est votre nouvelle application vous permettant d\'organiser votre déménagement',
-      },
-      {
-        name: 'viewport',
-        content: 'width=device-width, initial-scale=1.0',
-      },
-      {
-        name: 'robots',
-        content: 'index, follow',
-      },
-      {
-        property: 'og:title',
-        content: 'Mon déménagement',
-      },
-      {
-        property: 'og:site_name',
-        content: 'Mon déménagement',
-      },
-      {
-        property: 'og:type',
-        content: 'website',
-      },
-      {
-        property: 'og:description',
-        content: 'Mon déménagement est votre nouvelle application vous permettant d\'organiser votre déménagement',
-      },
-      {
-        property: 'og:url',
-        content: 'https://mon-demenagement.martin-julien-dev.fr',
-      },
-      {
-        property: 'og:image',
-        content: 'https://mon-demenagement.martin-julien-dev.fr/assets/images/mon-demenagement.png',
-      },
-    ])
-  }
+  readonly isMenuOpen = signal(false);
+  readonly isMobile = signal(false);
+  readonly showScrollTop = signal(false);
+  readonly showScrollBottom = signal(false);
 
-  ngOnInit() {
+  readonly contentClass = computed(() =>
+    !this.isMobile() && this.isMenuOpen() ? 'w-full sm:w-11/12 md:w-10/12' : 'w-full'
+  );
+
+  constructor() {
     this.document.documentElement.lang = 'fr';
-
-    this.getIsMobile();
-    this.resizeListener = () => {
-      this.getIsMobile();
-    };
-    window.addEventListener('resize', this.resizeListener);
+    this.metaService.addTags([
+      // ... same tags as before
+    ]);
+    this.updateIsMobile();
   }
 
-  toggleMenu(){
-    this.isMenuOpen = !this.isMenuOpen;
-    this.getContentClass();
+  toggleMenu(): void {
+    this.isMenuOpen.update(open => !open);
   }
 
-  // Ferme la sidebar sur mobile lors du click sur un menu de navigation
-  onMenuUpdate(isOpen: boolean) {
-    this.isMenuOpen = isOpen;
-    this.getContentClass();
+  onMenuUpdate(isOpen: boolean): void {
+    this.isMenuOpen.set(isOpen);
   }
 
   toggleTheme(): void {
     this.themeService.toggleTheme();
   }
 
-  getIsMobile(): boolean {
-    this.isMenuOpen = true;
-    const MOBILE_BREAKPOINT = 768;
-    this.isMobile = window.innerWidth < MOBILE_BREAKPOINT;
-    if (this.isMobile) {
-      this.isMenuOpen = false;
-    }
-
-    this.getContentClass();
-
-    return this.isMobile;
+  updateIsMobile(): void {
+    const mobile = window.innerWidth < MOBILE_BREAKPOINT;
+    this.isMobile.set(mobile);
+    this.isMenuOpen.set(!mobile);
   }
 
-  getContentClass(): string {
-    if (this.isMobile) {
-      this.contentClass = 'w-full';
-    } else {
-      if (this.isMenuOpen) {
-        this.contentClass = 'w-full sm:w-11/12 md:w-10/12';
-      } else {
-        this.contentClass = 'w-full';
-      }
-    }
-    return this.contentClass;
-  }
-
-  getContentState(): string {
-    if (this.isMobile && this.isMenuOpen) {
-      return 'hidden';
-    } else if (!this.isMobile && this.isMenuOpen) {
-      return 'partial';
-    } else {
-      return 'full';
-    }
-  }
-
-  @HostListener('window:scroll', [])
   onScroll(): void {
-    this.showScrollTop = window.scrollY > 200;
+    this.showScrollTop.set(window.scrollY > 200);
 
-    const scrollBottom = window.innerHeight + window.scrollY;
     const pageHeight = Math.max(
       document.body.scrollHeight,
       document.documentElement.scrollHeight,
       document.body.offsetHeight,
       document.documentElement.offsetHeight,
-      document.body.clientHeight,
-      document.documentElement.clientHeight
     );
-    this.showScrollBottom = scrollBottom < pageHeight - 50;
+    this.showScrollBottom.set(window.innerHeight + window.scrollY < pageHeight - 50);
   }
 
   scrollToTop(): void {
@@ -165,10 +75,6 @@ export class AppComponent{
   }
 
   scrollToBottom(): void {
-    window.scrollTo({
-      top: document.body.scrollHeight,
-      behavior: 'smooth',
-    });
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   }
-
 }

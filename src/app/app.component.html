@@ -1,24 +1,44 @@
-<main class="main flex w-full h-full">
-  <div class="burger-logo-div fixed top-5 left-5 w-30 z-20 flex gap-12 h-12 justify-center" >
-    <span class="material-symbols-outlined cursor-pointer text-text" (click)="toggleMenu()" title="Ouvrir/fermer le menu de navigation">{{ isMenuOpen ? "close" : "menu"}}</span>
-    <span class="material-symbols-outlined cursor-pointer text-text" (click)="toggleTheme()" title="Basculer entre le thème clair et sombre">contrast</span>
-  </div>
+<main class="flex h-full w-full">
+  <header class="fixed left-5 top-5 z-20 flex h-12 w-30 items-center justify-center gap-12">
+    <button
+      type="button"
+      class="material-symbols-outlined !m-0 !h-auto !min-w-0 cursor-pointer !border-0 !bg-transparent !p-0 !shadow-none text-text"
+      (click)="toggleMenu()"
+      title="Ouvrir/fermer le menu de navigation"
+      [attr.aria-expanded]="isMenuOpen()"
+      aria-controls="sidebar"
+    >
+      {{ isMenuOpen() ? 'close' : 'menu' }}
+    </button>
+    <button
+      type="button"
+      class="material-symbols-outlined !m-0 !h-auto !min-w-0 cursor-pointer !border-0 !bg-transparent !p-0 !shadow-none text-text"
+      (click)="toggleTheme()"
+      title="Basculer entre le thème clair et sombre"
+    >
+      contrast
+    </button>
+  </header>
 
-  <div class="w-full md:w-56 block" [class.hidden]="!isMenuOpen">
+  <aside
+    id="sidebar"
+    class="block w-full md:w-56"
+    [class.hidden]="!isMenuOpen()"
+  >
     <app-sidebar
-      [isMenuOpen]="isMenuOpen"
+      [isMenuOpen]="isMenuOpen()"
+      [isMobile]="isMobile()"
       (updateMenuOpen)="onMenuUpdate($event)"
-      class="p-2.5 w-full md:w-56 h-full block bg-background-200 dark:bg-background-200 fixed z-10"
-      [class.hidden]="!isMenuOpen"
-      [class.w-100]="isMobile && isMenuOpen"
-      [@contentState]="isMenuOpen ? 'open' : 'closed'"
+      class="fixed z-10 block h-full w-full bg-background-200 p-2.5 transition-transform duration-300 ease-in-out dark:bg-background-200 md:w-56"
+      [class.w-100]="isMobile() && isMenuOpen()"
     />
-  </div>
+  </aside>
 
   <section
     id="content"
-    class="flex min-h-dvh flex-col p-2.5 pt-10 sm:pt-0 {{contentClass}}"
-    [class.blur-2xl]="isMobile && isMenuOpen"
+    class="flex min-h-dvh flex-col p-2.5 pt-10 sm:pt-0"
+    [class]="contentClass()"
+    [class.blur-2xl]="isMobile() && isMenuOpen()"
   >
     <router-outlet />
 
@@ -26,9 +46,10 @@
   </section>
 
   <button
-    class="fixed bottom-5 right-5 z-50 bg-primary text-white p-2 rounded-full shadow-lg transition-opacity duration-300 text-4xl"
-    [class.opacity-0]="!showScrollTop"
-    [class.pointer-events-none]="!showScrollTop"
+    type="button"
+    class="fixed bottom-5 right-5 z-50 rounded-full bg-primary p-2 text-4xl text-white shadow-lg transition-opacity duration-300"
+    [class.opacity-0]="!showScrollTop()"
+    [class.pointer-events-none]="!showScrollTop()"
     (click)="scrollToTop()"
     title="Remonter en haut"
   >
@@ -36,14 +57,13 @@
   </button>
 
   <button
-    class="fixed top-5 right-5 z-50 bg-primary text-white p-2 rounded-full shadow-lg transition-opacity duration-300 text-4xl"
-    [class.opacity-0]="!showScrollBottom"
-    [class.pointer-events-none]="!showScrollBottom"
+    type="button"
+    class="fixed right-5 top-5 z-50 rounded-full bg-primary p-2 text-4xl text-white shadow-lg transition-opacity duration-300"
+    [class.opacity-0]="!showScrollBottom()"
+    [class.pointer-events-none]="!showScrollBottom()"
     (click)="scrollToBottom()"
     title="Aller en bas"
   >
     ↓
   </button>
 </main>
-
-

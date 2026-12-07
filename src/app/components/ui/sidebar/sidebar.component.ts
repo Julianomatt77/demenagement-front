@@ -1,97 +1,47 @@
-import {Component, effect, EventEmitter, Input, Output} from '@angular/core';
-import {ThemeService} from '../../../services/theme.service';
-import {AuthService} from '../../../services/auth.service';
-import {StorageService} from '../../../services/storage.service';
-import {Router, RouterModule} from '@angular/router';
-import { trigger, state, style, animate, transition } from '@angular/animations';
-import {CommonService} from '../../../services/common.service';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
+import { StorageService } from '../../../services/storage.service';
+import { CommonService } from '../../../services/common.service';
 
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
-  imports: [
-    RouterModule
-  ],
+  imports: [RouterLink],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
-  animations: [
-    trigger('sidebarState', [
-      state('open', style({
-        transform: 'translateX(0)',
-        opacity: 1
-      })),
-      state('closed', style({
-        transform: 'translateX(-100%)',
-        opacity: 0
-      })),
-      transition('open <=> closed', [
-        animate('0.3s ease-in-out')
-      ])
-    ])
-  ]
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SidebarComponent {
-  @Input() isMenuOpen = false;
-  @Output() updateMenuOpen: EventEmitter<boolean>;
-  isLoggedIn = false;
-  isMobile = false;
-  isDesktopInitialState = true;
-  private resizeListener: any;
+  private readonly authService = inject(AuthService);
+  private readonly storageService = inject(StorageService);
+  private readonly commonService = inject(CommonService);
+  private readonly router = inject(Router);
 
-  constructor(private themeService: ThemeService, private authService: AuthService, private storageService: StorageService, private router: Router, private commonService: CommonService) {
-    this.updateMenuOpen = new EventEmitter<boolean>();
+  readonly isMenuOpen = input(false);
+  readonly isMobile = input(false);
+  readonly updateMenuOpen = output<boolean>();
+  
+  readonly isLoggedIn = this.commonService.isLoggedIn;
 
-    effect(() => {
-      this.isLoggedIn = this.commonService.isLoggedIn();
-    });
-  }
-
-  ngOnInit(): void {
+  constructor() {
     if (this.storageService.isLoggedIn()) {
-      this.isLoggedIn = true;
       this.commonService.setIsLoggedIn(true);
     }
-
-    this.getIsMobile();
-    this.resizeListener = () => {
-      this.getIsMobile();
-    };
-    window.addEventListener('resize', this.resizeListener);
   }
 
-  ngOnDestroy(): void {
-    if (this.resizeListener) {
-      window.removeEventListener('resize', this.resizeListener);
+  // Ferme le menu après un clic sur un lien, uniquement sur mobile
+  closeOnMobile(): void {
+    if (this.isMobile() && this.isMenuOpen()) {
+      this.updateMenuOpen.emit(false);
     }
   }
 
-  toggleTheme(): void {
-    this.themeService.toggleTheme();
-  }
-
-  toggleMenu(){
-    this.isMenuOpen = !this.isMenuOpen;
-    this.updateMenuOpen.emit(this.isMenuOpen)
-  }
-
-  logout(){
+  logout(): void {
     this.authService.logout().subscribe(() => {
       this.router.navigateByUrl('');
       this.storageService.clean();
     });
     this.commonService.setIsLoggedIn(false);
-    this.isLoggedIn = false;
+    this.closeOnMobile();
   }
-
-  getIsMobile(): boolean {
-    this.isMenuOpen = true;
-    const MOBILE_BREAKPOINT = 768;
-    this.isMobile = window.innerWidth < MOBILE_BREAKPOINT;
-    // console.log(this.isMobile);
-    if (this.isMobile) {
-      this.isMenuOpen = false;
-    }
-    return this.isMobile;
-  }
-
 }
